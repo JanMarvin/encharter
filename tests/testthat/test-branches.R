@@ -63,3 +63,25 @@ test_that("charts with text styles, trendline flags and secondary axes survive a
   expect_equal(encharter_load(wb, 3)$series_data[[1]]$sec_type, "y")
   expect_equal(encharter_load(wb, 4)$series_data[[1]]$sec_type, "xy")
 })
+
+test_that("extended charts keep text styles, rotation and axis line widths", {
+  wb <- openxlsx2::wb_workbook()$add_worksheet("Data")$add_data(
+    x = data.frame(k = c("a", "b", "c", "d"), v = c(3, -1, 2, 5)))
+  charts <- list()
+  for (pos in c("l", "r", "b", "t")) {
+    charts[[length(charts) + 1L]] <- ec("waterfall")$
+      add_series(name = "Data!$B$1", data = "Data!$B$2:$B$5", label = "Data!$A$2:$A$5")$
+      set_x_axis(bold = TRUE, italic = TRUE, rotation = 30, font_size = 9, line_width = 2, color = "FF0000")$
+      set_y_axis(bold = FALSE, italic = FALSE, line_width = 1)$
+      set_legend_style(pos = pos, bold = TRUE, italic = TRUE, font_size = 9, color = "00FF00")$
+      set_data_label_style(show_val = TRUE, pos = "outEnd")
+  }
+  for (i in seq_along(charts)) {
+    wb$add_encharter(dims = sprintf("D%d:K%d", 10 * i, 10 * i + 8), graph = charts[[i]])
+    expect_no_error(plot(charts[[i]], wb = wb))
+    expect_no_error(encharter_load(wb, i)$render())
+  }
+  loaded <- encharter_load(wb, 1)
+  expect_true(loaded$axis_params$x$bold)
+  expect_equal(loaded$axis_params$x$rotation, 30)
+})

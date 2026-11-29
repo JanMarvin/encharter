@@ -872,7 +872,11 @@ ChartEx <- R6::R6Class(
     },
     apply_axis_style = function(node, style) {
       pr <- xml_add_child(node, "cx:txPr")
-      xml_add_child(pr, "a:bodyPr", lIns = "0", tIns = "0", rIns = "0", bIns = "0")
+      bodyPr <- xml_add_child(pr, "a:bodyPr", lIns = "0", tIns = "0", rIns = "0", bIns = "0")
+      if (!is.null(style$rotation)) {
+        xml_set_attr(bodyPr, "rot", as.character(round(style$rotation * 60000)))
+        xml_set_attr(bodyPr, "vert", "horz")
+      }
       xml_add_child(pr, "a:lstStyle")
 
       p <- xml_add_child(pr, "a:p")
