@@ -143,3 +143,25 @@ test_that("plot_format keeps a trailing backslash in date formats", {
   expect_type(encharter:::plot_format(as.Date("2024-03-05"), "yyyy\\"), "character")
   expect_type(encharter:::plot_format(as.Date("2024-03-05"), "d\\"), "character")
 })
+
+test_that("plots combine secondary axes, labels, ticks and log scales for all chart types", {
+  d <- plot_branch_data()
+  for (type in c("bar", "col", "line", "scatter")) {
+    for (sec in c("x", "y", "xy")) {
+      for (fmt in list(NULL, "0.0")) {
+        ch <- ec(type)$add_series(name = v, data = d, label = k, marker = "none")$
+          add_series(name = w, data = d, label = z, secondary = sec, marker = "circle")$
+          set_data_label_style(show_val = TRUE, pos = "t")$
+          set_x_axis(minor_tick = "cross", format = fmt)$set_y_axis(minor_tick = "in", crosses = "max", format = fmt)
+        ch$series_data[[1]]$point_labels <- list(list(idx = 0, delete = TRUE), list(idx = 1, show_val = TRUE))
+        expect_no_error(gap_plot(ch))
+      }
+    }
+    ch <- ec(type)$add_series(name = z, data = d, label = z)$set_y_axis(log_base = 10, min = 1, max = 100)$
+      set_x_axis(log_base = 2, crosses = "max")
+    expect_no_error(gap_plot(ch))
+  }
+  ch <- ec("pie")$add_series(name = v, data = d, label = k)$set_data_label_style(show_val = TRUE, pos = "bestFit")
+  ch$series_data[[1]]$point_labels <- list(list(idx = 0, delete = TRUE))
+  expect_no_error(gap_plot(ch))
+})

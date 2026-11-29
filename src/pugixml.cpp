@@ -31,24 +31,16 @@ extern "C" {
   }
 
   // --- Internal Helper ---
-  SEXP wrap_node_raw(pugi::xml_node node, SEXP prot, bool is_doc = false) {
+  SEXP wrap_node_raw(pugi::xml_node node, SEXP prot) {
     SEXP ext_ptr = PROTECT(R_MakeExternalPtr(NULL, Rf_install("pugi_node"), prot));
     R_RegisterCFinalizerEx(ext_ptr, pugi_node_finalizer, TRUE);
 
     pugi::xml_node* ptr = new pugi::xml_node(node);
     R_SetExternalPtrAddr(ext_ptr, ptr);
 
-    SEXP cls;
-    if (is_doc) {
-      cls = PROTECT(Rf_allocVector(STRSXP, 3));
-      SET_STRING_ELT(cls, 0, Rf_mkChar("pugi_xml"));
-      SET_STRING_ELT(cls, 1, Rf_mkChar("pugi_node"));
-      SET_STRING_ELT(cls, 2, Rf_mkChar("externalptr"));
-    } else {
-      cls = PROTECT(Rf_allocVector(STRSXP, 2));
-      SET_STRING_ELT(cls, 0, Rf_mkChar("pugi_node"));
-      SET_STRING_ELT(cls, 1, Rf_mkChar("externalptr"));
-    }
+    SEXP cls = PROTECT(Rf_allocVector(STRSXP, 2));
+    SET_STRING_ELT(cls, 0, Rf_mkChar("pugi_node"));
+    SET_STRING_ELT(cls, 1, Rf_mkChar("externalptr"));
     Rf_classgets(ext_ptr, cls);
 
     UNPROTECT(2);
@@ -64,10 +56,12 @@ extern "C" {
       return true;
     } catch (const pugi::xpath_exception& e) {
       snprintf(errbuf, errbuf_sz, "XPath error: %s", e.what());
+    // # nocov start: defensive, pugixml only throws xpath_exception here (and bad_alloc)
     } catch (const std::exception& e) {
       snprintf(errbuf, errbuf_sz, "error: %s", e.what());
     } catch (...) {
       snprintf(errbuf, errbuf_sz, "An unknown error occurred during XPath selection.");
+    // # nocov end
     }
     return false;
   }
@@ -97,10 +91,12 @@ extern "C" {
       return true;
     } catch (const pugi::xpath_exception& e) {
       snprintf(errbuf, errbuf_sz, "XPath error: %s", e.what());
+    // # nocov start: defensive, pugixml only throws xpath_exception here (and bad_alloc)
     } catch (const std::exception& e) {
       snprintf(errbuf, errbuf_sz, "error: %s", e.what());
     } catch (...) {
       snprintf(errbuf, errbuf_sz, "An unknown C++ exception occurred in pugi_find_all.");
+    // # nocov end
     }
     return false;
   }

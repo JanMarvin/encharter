@@ -236,3 +236,8 @@ test_that("extended charts warn when an axis rotation is set", {
   ch$set_x_axis(rotation = 45)
   expect_warning(ch$render(), "not written for extended charts")
 })
+
+test_that("text nodes report the other node type", {
+  doc <- openxlsx2::read_xml("<a><b>text</b></a>")
+  expect_equal(encharter:::xml_type(encharter:::xml_find_first(doc, "//b/text()")), "other")
+})
