@@ -1090,7 +1090,7 @@ plot_cartesian <- function(chart, series) {
   if (horizontal) {
     left_w  <- text_w(x_labels, x_gp) + 8
     bottom_h <- text_h(y_gp) + 8
-    right_w <- if (is.null(y2)) 4 else 4
+    right_w <- 4
     top_h <- if (is.null(y2)) 4 else text_h(y2_gp) + 8
   } else {
     y_w <- text_w(y_labels, y_gp) + 8
@@ -1313,7 +1313,7 @@ plot_cartesian <- function(chart, series) {
                                         lwd = (if (is.list(border)) border$width %||% 0.75 else 0.75) * 96 / 72))
       }
       centers <- left + w / 2
-      plot_draw_error_bars(if (horizontal) centers else centers, yv, s, horizontal = horizontal)
+      plot_draw_error_bars(centers, yv, s, horizontal = horizontal)
       # a series may carry its own label settings
       slp <- s$label_params %||% lp
       if (plot_labels_on(slp) || length(s$point_labels)) {
