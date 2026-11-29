@@ -2093,12 +2093,11 @@ Chart <- R6::R6Class(
     render_num_cache = function(ref_node, vals, lit = FALSE) {
       cache <- if (lit) ref_node else xml_add_child(ref_node, "c:numCache")
       if (inherits(vals, c("Date", "POSIXt"))) {
-        vals <- openxlsx2::convert_to_excel_date(data.frame(d = vals))[[1]]
-
         fmt <- if (inherits(vals, "POSIXt"))
           getOption("openxlsx2.datetimeFormat", "yyyy-mm-dd hh:mm:ss")
         else
           getOption("openxlsx2.dateFormat", "mm/dd/yyyy")
+        vals <- openxlsx2::convert_to_excel_date(data.frame(d = vals))[[1]]
         xml_add_child(cache, "c:formatCode", fmt)
       }
       xml_add_child(cache, "c:ptCount", val = as.character(length(vals)))

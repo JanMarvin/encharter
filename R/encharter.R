@@ -692,11 +692,9 @@ EncharterBase <- R6::R6Class(
           if (!is.null(lum_off)) xml_add_child(scheme, "a:lumOff", val = as.character(round(lum_off * 100000)))
           return()
         }
-
-        hex <- if (!is.null(type) && type == "rgb") as.character(color_val) else as.character(color_val[1])
-      } else {
-        hex <- as.character(color_val[1])
       }
+
+      hex <- as.character(color_val[1])
 
       # RGB hex path
       clean <- toupper(gsub("^#", "", hex))

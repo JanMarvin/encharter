@@ -108,3 +108,124 @@ test_that("extended charts write style flags set to FALSE and default line width
   ch <- ec("waterfall")$add_series(name = B, data = d, label = A)
   expect_no_error(ch$render())
 })
+
+test_that("extended chart legends accept all alignments and bold data labels", {
+  wb <- openxlsx2::wb_workbook()$add_worksheet("Data")$add_data(
+    x = data.frame(k = c("a", "b", "c", "d"), v = c(3, -1, 2, 5)))
+  d <- openxlsx2::wb_data(wb, sheet = "Data")
+  for (al in c("l", "t", "r", "b", "min", "max", "ctr")) {
+    ch <- ec("waterfall")$add_series(name = v, data = d, label = k)$
+      set_legend_style(pos = "b", align = al)$
+      set_data_label_style(show_val = TRUE, bold = TRUE, italic = TRUE)
+    expect_no_error(ch$render())
+  }
+})
+
+test_that("update_series accepts all secondary axis values", {
+  wb <- openxlsx2::wb_workbook()$add_worksheet("Data")$add_data(x = data.frame(k = c("a", "b", "c"), v = c(3, 4, 2)))
+  d <- openxlsx2::wb_data(wb, sheet = "Data")
+  ch <- ec("line")$add_series(name = v, data = d, label = k)
+  ch$update_series(1, secondary = FALSE)
+  expect_equal(ch$series_data[[1]]$sec_type, "none")
+  ch$update_series(1, secondary = "xy")
+  expect_equal(ch$series_data[[1]]$sec_type, "xy")
+  ch$update_series(1, secondary = TRUE)
+  expect_equal(ch$series_data[[1]]$sec_type, "y")
+})
+
+test_that("label parameters set on the chart and on points reach the writer", {
+  wb <- openxlsx2::wb_workbook()$add_worksheet("Data")$add_data(
+    x = data.frame(k = c("a", "b", "c"), v = c(3, 4, 2), z = c(1, 2, 3)))
+  d <- openxlsx2::wb_data(wb, sheet = "Data")
+  ch <- ec("bubble")$add_series(name = v, data = d, label = k, weight = z)$set_data_label_style(show_val = TRUE)
+  ch$label_params$leader_lines <- FALSE
+  ch$label_params$show_bubble_size <- TRUE
+  ch$series_data[[1]]$point_labels <- list(list(idx = 0, show_val = TRUE, show_bubble_size = TRUE, show_percent = TRUE))
+  x <- ch$render()
+  expect_match(x, '<c:showLeaderLines val="0"/>', fixed = TRUE)
+  expect_match(x, '<c:showBubbleSize val="1"/>', fixed = TRUE)
+  ch <- ec("pie")$add_series(name = v, data = d, label = k)$set_data_label_style(show_val = TRUE)
+  ch$label_params$leader_lines <- TRUE
+  ch$series_data[[1]]$point_labels <- list(list(idx = 0, show_val = TRUE, show_percent = TRUE))
+  expect_match(ch$render(), '<c:showLeaderLines val="1"/>', fixed = TRUE)
+
+  for (ax in c("x", "y")) {
+    ch <- ec("line")$add_series(name = v, data = d, label = k)
+    ch$axis_params[[ax]]["font_color"] <- list(NULL)
+    ch$axis_params[[ax]]$color <- "00FF00"
+    expect_match(ch$render(), 'srgbClr val="00FF00"', fixed = TRUE)
+    ch$axis_params[[ax]]$color <- "none"
+    expect_no_error(ch$render())
+  }
+
+  d$k <- as.POSIXct("2024-03-01 10:00:00", tz = "UTC") + c(0, 3600, 7200)
+  ch <- ec("line")$add_series(name = v, data = d, label = k)
+  expect_match(ch$render(), "yyyy-mm-dd hh:mm:ss", fixed = TRUE)
+})
+
+test_that("template secondary axes and hidden outlines are written", {
+  wb <- openxlsx2::wb_workbook()$add_worksheet("Data")$add_data(x = data.frame(k = c("a", "b", "c"), v = c(3, 4, 2)))
+  d <- openxlsx2::wb_data(wb, sheet = "Data")
+  ch <- ec("line")
+  ch$template <- list(list(sec_type = "xy"))
+  ch$add_series(name = v, data = d, label = k)
+  expect_equal(ch$series_data[[1]]$sec_type, "xy")
+  ch <- ec("bar")$add_series(name = v, data = d, label = k)
+  ch$series_data[[1]]$border <- list(show = FALSE)
+  expect_match(ch$render(), "<a:ln><a:noFill/></a:ln>", fixed = TRUE)
+})
+
+test_that("loading handles titles with outlines, hidden axis lines and missing optional nodes", {
+  title <- paste0(
+    '<c:title><c:tx><c:rich><a:bodyPr rot="1800000"/><a:p><a:r><a:rPr sz="1400" b="1"/><a:t>T</a:t></a:r></a:p></c:rich></c:tx>',
+    '<c:spPr><a:ln w="25400"><a:solidFill><a:srgbClr val="FF0000"/></a:solidFill></a:ln></c:spPr></c:title>')
+  ser <- function(i, extra = "") {
+    paste0('<c:ser><c:idx val="', i, '"/><c:order val="', i, '"/>', extra,
+           '<c:val>', gap_lit(c(1, 2, 3)), "</c:val></c:ser>")
+  }
+  mk <- '<c:marker><c:symbol val="circle"/><c:size val="5"/></c:marker>'
+  xml <- paste0(
+    '<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" ',
+    'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><c:chart>', title,
+    '<c:view3D><c:rotX val="15"/></c:view3D><c:plotArea><c:layout/>',
+    '<c:lineChart><c:grouping val="standard"/>', ser(0, mk), ser(1),
+    '<c:dLbls><c:showVal val="1"/></c:dLbls></c:lineChart>',
+    '<c:catAx><c:axId val="1"/><c:scaling/><c:delete val="0"/><c:axPos val="b"/>',
+    '<c:spPr><a:ln><a:noFill/></a:ln></c:spPr><c:crossAx val="2"/></c:catAx>',
+    '<c:valAx><c:axId val="2"/><c:scaling/><c:delete val="0"/><c:axPos val="l"/><c:crossAx val="1"/></c:valAx>',
+    "</c:plotArea></c:chart></c:chartSpace>")
+  ch <- encharter:::load_chart(xml)
+  expect_equal(ch$chart_title$style$rotation, 30)
+  expect_equal(ch$chart_title$style$line, "FF0000")
+  expect_equal(ch$axis_params$x$color, "none")
+  expect_null(ch$view3d$right_angle_axes)
+  expect_no_error(ch$render())
+})
+
+test_that("print, colors, perspective and extended plot options reach their branches", {
+  wb <- openxlsx2::wb_workbook()$add_worksheet("Data")$add_data(
+    x = data.frame(k = c("a", "b", "c", "d"), v = c(3, -1, 2, 5), w = c(1, 2, 3, 4)))
+  d <- openxlsx2::wb_data(wb, sheet = "Data")
+  ch <- ec("bar")$add_series(name = v, data = d, label = k, secondary = "y", type = "lineChart")$
+    add_series(data = d, label = k)
+  ch$series_data[[2]]$name <- NULL
+  ch$series_data[[2]]$type <- NULL
+  ch$series_data[[2]]$sec_type <- NULL
+  expect_output(print(ch), "Secondary Axis")
+  for (col in list(openxlsx2::wb_color(hex = "FF0000"), openxlsx2::wb_color(theme = 5),
+                   openxlsx2::wb_color(auto = TRUE), openxlsx2::wb_color(theme = 4, tint = 0.4),
+                   openxlsx2::wb_color(name = "red"))) {
+    ch <- ec("bar")$add_series(name = v, data = d, label = k, color = col)
+    expect_no_error(ch$render())
+  }
+  ch <- ec("bar3DChart")$add_series(name = v, data = d, label = k)$set_3d_options(perspective = 0)
+  expect_no_error(gap_plot(ch))
+  ch <- ec("surface3DChart")$add_series(name = w, data = d, label = k)$add_series(name = v, data = d, label = k)$
+    set_3d_options(h_percent = 80)
+  expect_no_error(gap_plot(ch))
+  gx <- ec("waterfall")$add_series(name = v, data = d, label = k, color = c("FF0000", "00FF00", "0000FF", "FFFF00"),
+                                   line_width = 2)$set_x_axis(rotation = -30)
+  expect_no_error(plot(gx, wb = wb))
+  gx <- ec("boxWhisker")$add_series(name = w, data = d, label = k)$set_x_axis(rotation = 30)
+  expect_no_error(plot(gx, wb = wb))
+})
