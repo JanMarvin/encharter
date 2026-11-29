@@ -241,3 +241,111 @@ test_that("text nodes report the other node type", {
   doc <- openxlsx2::read_xml("<a><b>text</b></a>")
   expect_equal(encharter:::xml_type(encharter:::xml_find_first(doc, "//b/text()")), "other")
 })
+
+test_that("loading handles point markers, label positions and combined axes", {
+  val <- paste0("<c:val>", gap_lit(c(1, 2, 3)), "</c:val>")
+  clr <- function(x) paste0('<a:solidFill><a:srgbClr val="', x, '"/></a:solidFill>')
+  dpts <- paste0(
+    '<c:dPt><c:idx val="0"/><c:marker><c:symbol val="circle"/><c:size val="7"/><c:spPr>', clr("FF0000"),
+    "</c:spPr></c:marker></c:dPt>",
+    '<c:dPt><c:idx val="1"/><c:marker><c:symbol val="square"/><c:size val="7"/></c:marker></c:dPt>')
+  ch <- gap_chart(paste0(
+    '<c:lineChart><c:grouping val="standard"/>', gap_ser(0, val, dpt = dpts), "</c:lineChart>"))
+  pm <- ch$series_data[[1]]$point_styles
+  expect_no_error(ch$render())
+
+  lbl <- '<c:dLbls><c:showVal val="1"/></c:dLbls>'
+  lbl_pos <- '<c:dLbls><c:dLblPos val="t"/><c:showVal val="1"/></c:dLbls>'
+  axes <- paste0('<c:valAx><c:axId val="1"/><c:scaling/><c:delete val="0"/><c:axPos val="b"/><c:crossAx val="2"/></c:valAx>',
+                 '<c:valAx><c:axId val="2"/><c:scaling/><c:delete val="0"/><c:axPos val="l"/><c:crossAx val="1"/></c:valAx>')
+  ch <- gap_chart(paste0(
+    '<c:lineChart><c:grouping val="standard"/>', gap_ser(0, lbl, val), gap_ser(1, lbl_pos, val),
+    "</c:lineChart>"))
+  expect_no_error(ch$render())
+  ch <- gap_chart(paste0(
+    '<c:lineChart><c:grouping val="standard"/>', gap_ser(0, val), gap_ser(1, lbl_pos, val),
+    lbl, "</c:lineChart>"))
+  expect_no_error(ch$render())
+  ch <- gap_chart(paste0(
+    '<c:barChart><c:barDir val="col"/><c:grouping val="clustered"/>', gap_ser(0, val), gap_ser(1, lbl_pos, val),
+    lbl, "</c:barChart>"))
+  expect_no_error(ch$render())
+  ch <- gap_chart(paste0(
+    '<c:scatterChart><c:scatterStyle val="lineMarker"/>', gap_ser(0, '<c:xVal>', gap_lit(1:3), "</c:xVal><c:yVal>", gap_lit(1:3), "</c:yVal>"),
+    "</c:scatterChart>", '<c:lineChart><c:grouping val="standard"/>', gap_ser(1, val), "</c:lineChart>", axes))
+  expect_no_error(ch$render())
+  lbl_cat <- '<c:dLbls><c:showCatName val="1"/></c:dLbls>'
+  lbl_b <- '<c:dLbls><c:dLblPos val="b"/><c:showVal val="1"/></c:dLbls>'
+  for (grp in c("lineChart", "barChart")) {
+    head <- if (grp == "barChart") '<c:barChart><c:barDir val="col"/><c:grouping val="clustered"/>' else '<c:lineChart><c:grouping val="standard"/>'
+    ch <- gap_chart(paste0(head, gap_ser(0, lbl, val), gap_ser(1, lbl_cat, val), gap_ser(2, lbl_pos, val),
+                           gap_ser(3, lbl_b, val), paste0("</c:", grp, ">")))
+    expect_no_error(ch$render())
+    ch <- gap_chart(paste0(head, gap_ser(0, lbl_pos, val), gap_ser(1, lbl_b, val), gap_ser(2, lbl, val),
+                           paste0("</c:", grp, ">")))
+    expect_no_error(ch$render())
+  }
+})
+
+test_that("extended chart updates and color styles handle unusual input", {
+  wb <- openxlsx2::wb_workbook()$add_worksheet("Data")$add_data(
+    x = data.frame(k = c("a", "b", "c", "d"), v = c(3, -1, 2, 5)))
+  d <- openxlsx2::wb_data(wb, sheet = "Data")
+  ch <- ec("waterfall")$add_series(name = v, data = d, label = k)
+  expect_no_error(ch$update_series(1, data = d, name = stop("lazy failure")))
+  other <- openxlsx2::wb_data(wb, sheet = "Data", dims = "A1:A5")
+  expect_error(ch$update_series(1, data = other, name = v), "not found in the wb_data object")
+  expect_no_error(ch$update_series(1, data = d, name = "v"))
+  ch$color_xml <- "<cs:colorStyle/>"
+  expect_error(ch$set_waterfall_colors(increase = "FF0000"), "at least three")
+  expect_no_error(ch$set_color_cycle("FF0000"))
+})
+
+test_that("loading extended chart axes reads text styles with and without sizes and rotation", {
+  txpr <- function(body, rpr) {
+    paste0('<cx:txPr><a:bodyPr', body, '/><a:p><a:pPr><a:defRPr', rpr, '/></a:pPr><a:endParaRPr/></a:p></cx:txPr>')
+  }
+  mk <- function(tx) {
+    sub("</cx:plotArea>", paste0('<cx:axis id="0"><cx:catScaling gapWidth="1"/>', tx, "</cx:axis></cx:plotArea>"),
+        gap_cx('<cx:series layoutId="waterfall" uniqueId="{1}"><cx:dataId val="0"/></cx:series>'), fixed = TRUE)
+  }
+  wb <- openxlsx2::wb_workbook()$add_worksheet("Data")$add_data(x = data.frame(a = letters[1:4], b = 1:4))
+  wb$add_encharter(dims = "D2:L20", graph = ec("waterfall")$
+    add_series(name = "Data!B1", data = "Data!B2:B5", label = "Data!A2:A5"))
+  a <- encharter:::load_chartex(mk(txpr(' rot="-5400000"', "")), wb, 1)
+  b <- encharter:::load_chartex(mk(txpr("", ' sz="900"')), wb, 1)
+  expect_equal(a$axis_params$x$rotation, -90)
+  expect_equal(b$axis_params$x$font_size, 9)
+})
+
+test_that("references without a sheet are written as literals", {
+  mk <- function(type, ...) ec(type)$add_series(name = "Data!$B$1", data = "Data!$B$2:$B$4", label = "Data!$A$2:$A$4", ...)
+  ch <- mk("line")
+  ch$series_data[[1]]$data <- "B2:B4"
+  ch$series_data[[1]]$label <- "A2:A4"
+  x <- ch$render()
+  expect_match(x, "<c:val><c:numLit><c:f>B2:B4</c:f>", fixed = TRUE)
+  expect_match(x, "<c:cat><c:strLit><c:f>A2:A4</c:f>", fixed = TRUE)
+  ch <- mk("scatter")
+  ch$series_data[[1]]$data <- "B2:B4"
+  ch$series_data[[1]]$label <- "C2:C4"
+  x <- ch$render()
+  expect_match(x, "<c:xVal><c:numLit><c:f>C2:C4</c:f>", fixed = TRUE)
+  expect_match(x, "<c:yVal><c:numLit><c:f>B2:B4</c:f>", fixed = TRUE)
+  ch <- mk("bubble", weight = "Data!$B$2:$B$4")
+  ch$series_data[[1]]$weight <- "D2:D4"
+  expect_match(ch$render(), "<c:bubbleSize><c:numLit><c:f>D2:D4</c:f>", fixed = TRUE)
+})
+
+test_that("data with several header rows gives a multi row series name", {
+  wb <- openxlsx2::wb_workbook()$add_worksheet("Data")$add_data(
+    x = data.frame(k = c("a", "b", "c", "d"), v = c(3, 4, 2, 5)))
+  d <- openxlsx2::wb_data(wb, sheet = "Data", dims = "A1:B5")
+  dm <- attr(d, "dims")
+  attr(d, "dims") <- rbind(dm, dm[nrow(dm), ])
+  attr(d, "header") <- matrix(c("top", "sub", "top2", "sub2"), nrow = 2)
+  ch <- ec("line")$add_series(name = v, data = d, label = k)
+  expect_equal(ch$series_data[[1]]$name, "'Data'!$B$1:$B$2")
+  expect_match(ch$render(), "sub2", fixed = TRUE)
+})
+

@@ -285,9 +285,6 @@ ChartEx <- R6::R6Class(
             this_h <- names(data)[match(col, dims_cols)]
           }
           res <- private$resolve_wb_data(data, this_h, c_label)
-          if (is.null(res$data)) {
-            stop(sprintf("series %d: object '%s' not found in the wb_data object", i, this_h %||% ""), call. = FALSE)
-          }
           s$name <- private$fix_quote(to_abs_ref(res$name) %||% NA_character_)
           s$data <- private$fix_quote(to_abs_ref(res$data))
           if (!is.null(res$label)) s$label <- private$fix_quote(to_abs_ref(res$label))
