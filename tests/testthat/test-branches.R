@@ -271,7 +271,7 @@ test_that("loading handles point markers, label positions and combined axes", {
     lbl, "</c:barChart>"))
   expect_no_error(ch$render())
   ch <- gap_chart(paste0(
-    '<c:scatterChart><c:scatterStyle val="lineMarker"/>', gap_ser(0, '<c:xVal>', gap_lit(1:3), "</c:xVal><c:yVal>", gap_lit(1:3), "</c:yVal>"),
+    '<c:scatterChart><c:scatterStyle val="lineMarker"/>', gap_ser(0, "<c:xVal>", gap_lit(1:3), "</c:xVal><c:yVal>", gap_lit(1:3), "</c:yVal>"),
     "</c:scatterChart>", '<c:lineChart><c:grouping val="standard"/>', gap_ser(1, val), "</c:lineChart>", axes))
   expect_no_error(ch$render())
   lbl_cat <- '<c:dLbls><c:showCatName val="1"/></c:dLbls>'
@@ -303,7 +303,7 @@ test_that("extended chart updates and color styles handle unusual input", {
 
 test_that("loading extended chart axes reads text styles with and without sizes and rotation", {
   txpr <- function(body, rpr) {
-    paste0('<cx:txPr><a:bodyPr', body, '/><a:p><a:pPr><a:defRPr', rpr, '/></a:pPr><a:endParaRPr/></a:p></cx:txPr>')
+    paste0("<cx:txPr><a:bodyPr", body, "/><a:p><a:pPr><a:defRPr", rpr, "/></a:pPr><a:endParaRPr/></a:p></cx:txPr>")
   }
   mk <- function(tx) {
     sub("</cx:plotArea>", paste0('<cx:axis id="0"><cx:catScaling gapWidth="1"/>', tx, "</cx:axis></cx:plotArea>"),
@@ -349,3 +349,17 @@ test_that("data with several header rows gives a multi row series name", {
   expect_match(ch$render(), "sub2", fixed = TRUE)
 })
 
+test_that("boxes with outlines, nested node lists and flat 3D views draw", {
+  wb <- openxlsx2::wb_workbook()$add_worksheet("Data")$add_data(
+    x = data.frame(k = c("a", "a", "b", "b", "b"), v = c(3, 4, 2, 5, 7)))
+  d <- openxlsx2::wb_data(wb, sheet = "Data")
+  ch <- ec("boxWhisker")$add_series(name = v, data = d, label = k, line_color = "FF0000")
+  expect_no_error(plot(ch, wb = wb))
+  doc <- openxlsx2::read_xml("<a><b/></a>")
+  nodes <- xml_find_all(doc, "//b")
+  expect_no_error(xml_add_child(nodes, "c"))
+  for (type in c("bar3DChart", "line3DChart", "area3DChart", "pie3DChart")) {
+    ch <- ec(type)$add_series(name = v, data = d, label = k)$set_3d_options(perspective = 0)
+    expect_no_error(gap_plot(ch))
+  }
+})
