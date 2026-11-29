@@ -528,6 +528,10 @@ ChartEx <- R6::R6Class(
         # Wipe existing axes to prevent duplication/nesting
         xml_remove(xml_find_all(plot_area_node, "cx:axis"))
 
+        if (!is.null(self$axis_params$x$rotation) || !is.null(self$axis_params$y$rotation)) {
+          warning("axis label rotation is not written for extended charts", call. = FALSE)
+        }
+
         # Build siblings by passing the same plot_area_node as parent
         private$render_axis_full(
           plot_area_node,
@@ -872,11 +876,7 @@ ChartEx <- R6::R6Class(
     },
     apply_axis_style = function(node, style) {
       pr <- xml_add_child(node, "cx:txPr")
-      bodyPr <- xml_add_child(pr, "a:bodyPr", lIns = "0", tIns = "0", rIns = "0", bIns = "0")
-      if (!is.null(style$rotation)) {
-        xml_set_attr(bodyPr, "rot", as.character(round(style$rotation * 60000)))
-        xml_set_attr(bodyPr, "vert", "horz")
-      }
+      xml_add_child(pr, "a:bodyPr", lIns = "0", tIns = "0", rIns = "0", bIns = "0")
       xml_add_child(pr, "a:lstStyle")
 
       p <- xml_add_child(pr, "a:p")

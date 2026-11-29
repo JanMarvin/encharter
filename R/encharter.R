@@ -307,7 +307,9 @@ EncharterBase <- R6::R6Class(
     #' @param font_size Numeric label font size in points.
     #' @param font_name Font typeface name for tick labels.
     #' @param bold,italic Logical font style for tick labels.
-    #' @param rotation Numeric label rotation in degrees.
+    #' @param rotation Numeric label rotation in degrees. Extended charts such as
+    #'   waterfall or histogram do not write it, because spreadsheet software
+    #'   offers no label rotation for them; a warning is issued on rendering.
     #' @param grid_color,minor_grid_color Six-digit hex colors for major/minor
     #'   grid_lines.
     #' @param grid_lines,minor_grid_lines Show grid lines. `TRUE`/`FALSE`
@@ -385,7 +387,9 @@ EncharterBase <- R6::R6Class(
     #' @param font_size Numeric label font size in points.
     #' @param font_name Font typeface name.
     #' @param bold,italic Logical font style.
-    #' @param rotation Numeric label rotation in degrees.
+    #' @param rotation Numeric label rotation in degrees. Extended charts such as
+    #'   waterfall or histogram do not write it, because spreadsheet software
+    #'   offers no label rotation for them; a warning is issued on rendering.
     #' @param grid_color,minor_grid_color Hex colors for major/minor grid lines.
     #' @param grid_lines,minor_grid_lines `TRUE`/`FALSE` or a dash style
     #'   string.

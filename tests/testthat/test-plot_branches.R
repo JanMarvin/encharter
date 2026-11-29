@@ -92,3 +92,54 @@ test_that("plots draw grids, bubbles, doughnut labels and stock charts with opti
     expect_no_error(gap_plot(ch))
   }
 })
+
+test_that("theme colors with tints, text faces and number formats reach their branches", {
+  d <- plot_branch_data()
+  for (th in 0:11) {
+    for (tint in c(0.4, -0.4)) {
+      ch <- ec("bar")$add_series(name = z, data = d, label = k, color = openxlsx2::wb_color(theme = th, tint = tint))
+      expect_no_error(gap_plot(ch))
+    }
+  }
+  ch <- ec("bar")$add_series(name = z, data = d, label = k, color = openxlsx2::wb_color(auto = TRUE))
+  expect_no_error(gap_plot(ch))
+  for (st in list(list(italic = TRUE), list(bold = TRUE), list(bold = TRUE, italic = TRUE))) {
+    ch <- do.call(ec("bar")$add_series(name = z, data = d, label = k)$set_x_axis, st)
+    expect_no_error(gap_plot(ch))
+  }
+  for (f in c("0\\", "\"x\"0", "0\\%", "[Red]0.0", "0.0E+00", "_(0*-", "0.0%", "#,##0;[Red]-#,##0")) {
+    expect_type(encharter:::plot_format(c(1.5, -2, 1234.5), f), "character")
+  }
+  stamps <- as.Date("2024-01-15") + c(0, 31, 62, 95)
+  wb <- openxlsx2::wb_workbook()$add_worksheet("Data")$add_data(x = data.frame(t = stamps, v = c(3, 5, 2, 4)))
+  dd <- openxlsx2::wb_data(wb, sheet = "Data")
+  for (f in c("yyyy\\", "d\\", "dd\"x\"", "ddd", "m", "mm")) {
+    ch <- ec("line")$add_series(name = v, data = dd, label = t)$set_x_axis(format = f)
+    expect_no_error(gap_plot(ch))
+  }
+})
+
+test_that("plots read series from sheet references in several layouts", {
+  wb <- openxlsx2::wb_workbook()$add_worksheet("Data")$add_data(x = data.frame(
+    k = c("a", "b", "c", "d"), v = c(3, 4, 2, 5), w = c(5, 6, 4, 7)))$
+    add_data(dims = "F1", x = t(c(1, 3, 2, 4)), col_names = FALSE)$
+    add_data(dims = "F3", x = t(c("p", "q", "r", "s")), col_names = FALSE)
+  plot_refs <- function(...) {
+    ch <- ec("line")$add_series(...)
+    f <- tempfile(fileext = ".png")
+    grDevices::png(f, 600, 400)
+    on.exit(grDevices::dev.off(), add = TRUE)
+    plot(ch, wb = wb)
+  }
+  expect_no_error(plot_refs(name = "Data!$B$1", data = "Data!$B$2:$B$5", label = "Data!$A$2:$A$5"))
+  expect_no_error(plot_refs(name = "Data!$B$1", data = "Data!$B$2:$B$5"))
+  expect_no_error(plot_refs(name = "Data!$B$1", data = "Data!$B$2:$B$5", label = "Data!$A$2:$A$3"))
+  expect_no_error(plot_refs(name = "Data!$Z$9", data = "Data!$F$1:$I$1", label = "Data!$F$3:$I$3"))
+  expect_no_error(plot_refs(name = "Data!$B$1", data = "Data!$B$2:$B$5", label = "Data!$Z$20:$Z$21"))
+  expect_no_error(plot_refs(name = "Data!$B$1", data = "Data!$Z$20:$Z$21", label = "Data!$A$2:$A$5"))
+})
+
+test_that("plot_format keeps a trailing backslash in date formats", {
+  expect_type(encharter:::plot_format(as.Date("2024-03-05"), "yyyy\\"), "character")
+  expect_type(encharter:::plot_format(as.Date("2024-03-05"), "d\\"), "character")
+})

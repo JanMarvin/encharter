@@ -117,7 +117,7 @@ test_that("extended charts take subtotals, legend fonts, axis rotation and rgb c
   ce <- ec("waterfall")$add_series(name = "Data!$B$1", data = "Data!$B$2:$B$5", label = "Data!$A$2:$A$5", subtotals = TRUE)$
     set_legend_style(color = "FF0000", font_name = "Arial", font_size = 9)$
     set_y_axis(rotation = 45)$set_y_title("Y")$set_x_title("X")
-  xml <- as.character(ce$render(1))
+  expect_warning(xml <- as.character(ce$render(1)), "not written for extended charts")
   expect_match(xml, '<cx:subtotals><cx:idx val="0"/></cx:subtotals>', fixed = TRUE)
   expect_match(xml, '<a:latin typeface="Arial"/>', fixed = TRUE)
   tm <- ec("treemap")$add_series(data = "Data!$B$2:$B$5", label = "Data!$A$2:$A$5")$

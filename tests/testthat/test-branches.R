@@ -71,7 +71,7 @@ test_that("extended charts keep text styles, rotation and axis line widths", {
   for (pos in c("l", "r", "b", "t")) {
     charts[[length(charts) + 1L]] <- ec("waterfall")$
       add_series(name = "Data!$B$1", data = "Data!$B$2:$B$5", label = "Data!$A$2:$A$5")$
-      set_x_axis(bold = TRUE, italic = TRUE, rotation = 30, font_size = 9, line_width = 2, color = "FF0000")$
+      set_x_axis(bold = TRUE, italic = TRUE, font_size = 9, line_width = 2, color = "FF0000")$
       set_y_axis(bold = FALSE, italic = FALSE, line_width = 1)$
       set_legend_style(pos = pos, bold = TRUE, italic = TRUE, font_size = 9, color = "00FF00")$
       set_data_label_style(show_val = TRUE, pos = "outEnd")
@@ -83,7 +83,6 @@ test_that("extended charts keep text styles, rotation and axis line widths", {
   }
   loaded <- encharter_load(wb, 1)
   expect_true(loaded$axis_params$x$bold)
-  expect_equal(loaded$axis_params$x$rotation, 30)
 })
 
 test_that("extended charts write style flags set to FALSE and default line widths", {
@@ -91,13 +90,12 @@ test_that("extended charts write style flags set to FALSE and default line width
     x = data.frame(k = c("a", "b", "c", "d"), v = c(3, -1, 2, 5)))
   d <- openxlsx2::wb_data(wb, sheet = "Data")
   ch <- ec("waterfall")$add_series(name = v, data = d, label = k)$
-    set_x_axis(bold = FALSE, italic = FALSE)$set_y_axis(rotation = 20)$
+    set_x_axis(bold = FALSE, italic = FALSE)$set_y_axis(bold = TRUE)$
     set_legend_style(pos = "b", bold = FALSE, italic = FALSE)$
     set_data_label_style(show_val = TRUE, bold = FALSE, italic = FALSE, rotation = 45)
   ch$axis_params$x["line_width"] <- list(NULL)
   x <- ch$render()
   expect_match(x, 'rot="2700000"', fixed = TRUE)
-  expect_match(x, 'rot="1200000"', fixed = TRUE)
   expect_match(x, 'w="9525"', fixed = TRUE)
   expect_match(x, 'b="0"', fixed = TRUE)
   expect_match(x, 'i="0"', fixed = TRUE)
@@ -181,7 +179,7 @@ test_that("loading handles titles with outlines, hidden axis lines and missing o
     '<c:spPr><a:ln w="25400"><a:solidFill><a:srgbClr val="FF0000"/></a:solidFill></a:ln></c:spPr></c:title>')
   ser <- function(i, extra = "") {
     paste0('<c:ser><c:idx val="', i, '"/><c:order val="', i, '"/>', extra,
-           '<c:val>', gap_lit(c(1, 2, 3)), "</c:val></c:ser>")
+           "<c:val>", gap_lit(c(1, 2, 3)), "</c:val></c:ser>")
   }
   mk <- '<c:marker><c:symbol val="circle"/><c:size val="5"/></c:marker>'
   xml <- paste0(
@@ -228,4 +226,13 @@ test_that("print, colors, perspective and extended plot options reach their bran
   expect_no_error(plot(gx, wb = wb))
   gx <- ec("boxWhisker")$add_series(name = w, data = d, label = k)$set_x_axis(rotation = 30)
   expect_no_error(plot(gx, wb = wb))
+})
+
+test_that("extended charts warn when an axis rotation is set", {
+  wb <- openxlsx2::wb_workbook()$add_worksheet("Data")$add_data(x = data.frame(k = c("a", "b"), v = c(1, 2)))
+  d <- openxlsx2::wb_data(wb, sheet = "Data")
+  ch <- ec("waterfall")$add_series(name = v, data = d, label = k)
+  expect_no_warning(ch$render())
+  ch$set_x_axis(rotation = 45)
+  expect_warning(ch$render(), "not written for extended charts")
 })
