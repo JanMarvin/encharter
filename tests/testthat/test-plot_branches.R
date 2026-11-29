@@ -48,3 +48,47 @@ test_that("plots draw stock, pie, doughnut and bubble charts with gaps", {
   ch <- ec("bubble")$add_series(name = v, data = d, label = z, weight = o)$set_data_label_style(pos = "r")
   expect_no_error(gap_plot(ch))
 })
+
+test_that("plots draw date axes in all units and number formats with date parts", {
+  stamps <- list(
+    years = as.Date("2020-01-01") + c(0, 400, 800, 1200),
+    months = as.Date("2024-01-15") + c(0, 31, 62, 95),
+    days = as.POSIXct("2024-03-01 10:15:30", tz = "UTC") + c(0, 86400, 172800, 259200)
+  )
+  fmts <- c("dddd d mmmm yyyy", "ddd h:mm:ss", "m/d/yy h:m:s", "yyyy-mm-dd hh:mm:ss", "[h]:mm", "mmm-yy")
+  for (nm in names(stamps)) {
+    df <- data.frame(t = stamps[[nm]], v = c(3, 5, 2, 4))
+    wb <- openxlsx2::wb_workbook()$add_worksheet("Data")$add_data(x = df)
+    d <- openxlsx2::wb_data(wb, sheet = "Data")
+    for (f in fmts) {
+      ch <- ec("line")$add_series(name = v, data = d, label = t)$set_x_axis(format = f)
+      expect_no_error(gap_plot(ch))
+    }
+    ch <- ec("line")$add_series(name = v, data = d, label = t)$set_x_axis(min = 1, max = 100000)
+    expect_no_error(gap_plot(ch))
+  }
+})
+
+test_that("plots draw grids, bubbles, doughnut labels and stock charts with options", {
+  d <- plot_branch_data()
+  ch <- ec("line")$add_series(name = z, data = d, label = k, marker = "none")$
+    set_x_axis(grid_lines = "solid", grid_color = "FF0000", grid_width = 2,
+               minor_grid_lines = "dash", minor_grid_color = "00FF00", minor_grid_width = 1)$
+    set_y_axis(grid_lines = "solid", grid_color = "FF0000", grid_width = 2,
+               minor_grid_lines = "dash", minor_tick = "out", log_base = 10)
+  expect_no_error(gap_plot(ch))
+  ch <- ec("bubble")$set_bubble_options(size_represents = "w")$
+    add_series(name = v, data = d, label = z, weight = o)$set_y_axis(log_base = 10)
+  expect_no_error(gap_plot(ch))
+  ch <- ec("doughnut")$set_pie_options(hole_size = 50)$add_series(name = z, data = d, label = k)$
+    set_data_label_style(show_val = TRUE, pos = "ctr")
+  expect_no_error(gap_plot(ch))
+  for (type in c("stockChart")) {
+    ch <- ec(type)$add_series(data = d, name = z, label = k, show_line = FALSE)$
+      add_series(data = d, name = o, label = k, show_line = FALSE)$
+      add_series(data = d, name = w, label = k, show_line = FALSE)$
+      add_series(data = d, name = cl, label = k, show_line = FALSE)
+    ch$up_down_bars <- TRUE
+    expect_no_error(gap_plot(ch))
+  }
+})

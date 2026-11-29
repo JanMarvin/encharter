@@ -85,3 +85,26 @@ test_that("extended charts keep text styles, rotation and axis line widths", {
   expect_true(loaded$axis_params$x$bold)
   expect_equal(loaded$axis_params$x$rotation, 30)
 })
+
+test_that("extended charts write style flags set to FALSE and default line widths", {
+  wb <- openxlsx2::wb_workbook()$add_worksheet("Data")$add_data(
+    x = data.frame(k = c("a", "b", "c", "d"), v = c(3, -1, 2, 5)))
+  d <- openxlsx2::wb_data(wb, sheet = "Data")
+  ch <- ec("waterfall")$add_series(name = v, data = d, label = k)$
+    set_x_axis(bold = FALSE, italic = FALSE)$set_y_axis(rotation = 20)$
+    set_legend_style(pos = "b", bold = FALSE, italic = FALSE)$
+    set_data_label_style(show_val = TRUE, bold = FALSE, italic = FALSE, rotation = 45)
+  ch$axis_params$x["line_width"] <- list(NULL)
+  x <- ch$render()
+  expect_match(x, 'rot="2700000"', fixed = TRUE)
+  expect_match(x, 'rot="1200000"', fixed = TRUE)
+  expect_match(x, 'w="9525"', fixed = TRUE)
+  expect_match(x, 'b="0"', fixed = TRUE)
+  expect_match(x, 'i="0"', fixed = TRUE)
+  ch$set_chart_title("Title")
+  ch$chart_title$style$rotation <- 30
+  expect_match(ch$render(), 'rot="1800000"', fixed = TRUE)
+  d <- openxlsx2::wb_data(wb, sheet = "Data", col_names = FALSE)
+  ch <- ec("waterfall")$add_series(name = B, data = d, label = A)
+  expect_no_error(ch$render())
+})
