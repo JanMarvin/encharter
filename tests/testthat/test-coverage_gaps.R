@@ -1,23 +1,3 @@
-gap_chart <- function(plot_area) {
-  encharter:::load_chart(paste0(
-    '<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" ',
-    'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><c:chart><c:plotArea><c:layout/>',
-    plot_area, "</c:plotArea></c:chart></c:chartSpace>"
-  ))
-}
-
-gap_lit <- function(vals) {
-  paste0('<c:numLit><c:ptCount val="', length(vals), '"/>',
-         paste0('<c:pt idx="', seq_along(vals) - 1L, '"><c:v>', vals, "</c:v></c:pt>", collapse = ""),
-         "</c:numLit>")
-}
-
-gap_wb <- function() {
-  wb <- openxlsx2::wb_workbook()$add_worksheet("Data")$add_data(x = data.frame(
-    k = c("a", "b", "c"), v = c(3, 4, 2), w = c(5, 6, 4)))
-  list(wb = wb, d = openxlsx2::wb_data(wb, sheet = "Data"))
-}
-
 test_that("literal series with numeric categories and bubble sizes are written", {
   bubble <- gap_chart(paste0(
     '<c:bubbleChart><c:ser><c:idx val="0"/><c:order val="0"/><c:xVal>', gap_lit(1:3), "</c:xVal>",
@@ -183,14 +163,6 @@ test_that("plot helpers handle unusual formats, symbols and scales", {
   expect_equal(encharter:::plot_ticks(list(min = 0, max = 10, major = 3, log = NULL)), c(0, 3, 6, 9, 10))
 })
 
-gap_plot <- function(chart) {
-  f <- tempfile(fileext = ".png")
-  grDevices::png(f, 600, 400)
-  on.exit(grDevices::dev.off(), add = TRUE)
-  plot(chart)
-  invisible(TRUE)
-}
-
 test_that("plots skip missing and zero values", {
   wb <- openxlsx2::wb_workbook()$add_worksheet("Data")$add_data(x = data.frame(
     k = c("a", "b", "c", "d"), v = c(3, NA, 2, 5), w = c(5, 6, NA, 4), z = c(-2, 3, 4, 1), o = c(0, 0, 0, 0),
@@ -249,13 +221,6 @@ test_that("pugixml helpers handle bad paths, printing and non-string names", {
   expect_type(fmt_txt2("plain"), "character")
 })
 
-gap_cx <- function(series) {
-  paste0('<cx:chartSpace xmlns:cx="http://schemas.microsoft.com/office/drawing/2014/chartex" ',
-         'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><cx:chartData>',
-         '<cx:data id="0"><cx:numDim type="val"><cx:f>Data!$B$2:$B$5</cx:f></cx:numDim></cx:data></cx:chartData>',
-         "<cx:chart><cx:plotArea><cx:plotAreaRegion>", series, "</cx:plotAreaRegion></cx:plotArea></cx:chart></cx:chartSpace>")
-}
-
 test_that("extended charts load a literal series name and need at least one series", {
   wb <- openxlsx2::wb_workbook()$add_worksheet("Data")$add_data(x = data.frame(a = letters[1:4], b = 1:4))
   wb$add_encharter(dims = "D2:L20", graph = ec("funnel")$
@@ -300,21 +265,6 @@ test_that("plot helpers skip colors in number formats and read ranges", {
   wb <- openxlsx2::wb_workbook()$add_worksheet("Data")$add_data(x = data.frame(f = factor(c("a", "b")), n = 1:2))
   expect_equal(encharter:::plot_read_ref(wb, "Data!$A$2:$A$3"), c("a", "b"))
 })
-
-gap_lit_na <- function(vals) {
-  keep <- which(!is.na(vals))
-  paste0('<c:numLit><c:ptCount val="', length(vals), '"/>',
-         paste0('<c:pt idx="', keep - 1L, '"><c:v>', vals[keep], "</c:v></c:pt>", collapse = ""),
-         "</c:numLit>")
-}
-
-gap_ser <- function(idx, ..., dpt = "") {
-  paste0('<c:ser><c:idx val="', idx, '"/><c:order val="', idx, '"/>', dpt, ..., "</c:ser>")
-}
-
-gap_dpt <- function(idx, color) {
-  paste0('<c:dPt><c:idx val="', idx, '"/><c:spPr><a:solidFill><a:srgbClr val="', color, '"/></a:solidFill></c:spPr></c:dPt>')
-}
 
 test_that("loaded charts with missing values and point colors are drawn", {
   v <- c(3, NA, 2, 5)
