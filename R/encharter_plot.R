@@ -442,9 +442,13 @@ plot_read_ref <- function(wb, ref, levels = FALSE, visible = FALSE, fill_merged 
     # a multi-level category range: one column per level, outer level first
     return(as.data.frame(lapply(df, function(col) as.character(col)), stringsAsFactors = FALSE))
   }
+  # nocov start: reading a range always returns at least one row and column
   if (nrow(df) == 0L || ncol(df) == 0L) return(logical(0))
+  # nocov end
   vals <- if (nrow(df) >= ncol(df)) df[[1]] else unlist(df[1, ], use.names = FALSE)
+  # nocov start: cells are read as character, numeric or date, never as factors
   if (is.factor(vals)) vals <- as.character(vals)
+  # nocov end
   vals
 }
 
@@ -1134,9 +1138,9 @@ plot_cartesian <- function(chart, series) {
   }
 
   # value axis crossing: where the category axis line sits
-  cross_val <- function(sc, p, default_max = FALSE) {
+  cross_val <- function(sc, p) {
     if (!is.null(p$crosses_at)) return(tr(p$crosses_at, sc))
-    crosses <- p$crosses %||% if (default_max) "max" else "autoZero"
+    crosses <- p$crosses %||% "autoZero"
     l <- lim(sc)
     if (crosses == "min") return(l[1])
     if (crosses == "max") return(l[2])
@@ -1625,7 +1629,7 @@ plot_cartesian <- function(chart, series) {
                       just = c("right", "center"), rot = rot_x, gp = x_gp)
     }
     if (!is.null(x_major)) {
-      tks <- if (is_xy) tr(x_ticks, xa) else if (mid_cat) x_ticks else 0:length(cats)
+      tks <- if (is_xy) tr(x_ticks, xa) else 0:length(cats)
       if (!is_xy && !is.null(px$tick_mark_skip)) tks <- tks[seq(1, length(tks), by = px$tick_mark_skip)]
       for (t in tks) grid::grid.lines(x = grid::unit(x_cross, "native") + grid::unit(x_major, "points"), y = grid::unit(c(t, t), "native"), gp = x_line_gp)
     }
