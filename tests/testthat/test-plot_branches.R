@@ -1,10 +1,3 @@
-plot_branch_data <- function() {
-  wb <- openxlsx2::wb_workbook()$add_worksheet("Data")$add_data(x = data.frame(
-    k = c("a", "b", "c", "d", "e"), v = c(3, NA, 2, 5, 4), w = c(5, 6, 4, NA, 7),
-    z = c(1, 2, 3, 4, 5), o = c(2, 3, 2, 4, 3), cl = c(3, 2, 4, 3, 5)))
-  openxlsx2::wb_data(wb, sheet = "Data")
-}
-
 test_that("plots draw with missing values, label positions and legend overlays", {
   d <- plot_branch_data()
   for (pos in c("t", "b", "l", "r", "ctr", "inEnd", "outEnd")) {

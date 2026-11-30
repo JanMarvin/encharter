@@ -47,3 +47,10 @@ gap_cx <- function(series) {
          '<cx:data id="0"><cx:numDim type="val"><cx:f>Data!$B$2:$B$5</cx:f></cx:numDim></cx:data></cx:chartData>',
          "<cx:chart><cx:plotArea><cx:plotAreaRegion>", series, "</cx:plotAreaRegion></cx:plotArea></cx:chart></cx:chartSpace>")
 }
+
+plot_branch_data <- function() {
+  wb <- openxlsx2::wb_workbook()$add_worksheet("Data")$add_data(x = data.frame(
+    k = c("a", "b", "c", "d", "e"), v = c(3, NA, 2, 5, 4), w = c(5, 6, 4, NA, 7),
+    z = c(1, 2, 3, 4, 5), o = c(2, 3, 2, 4, 3), cl = c(3, 2, 4, 3, 5)))
+  openxlsx2::wb_data(wb, sheet = "Data")
+}
