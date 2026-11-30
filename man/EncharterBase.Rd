@@ -345,7 +345,9 @@ is set by \code{major_time}/\code{minor_time}.}
       \item{\code{bold, italic}}{Logical font style for tick labels.}
       \item{\code{font_color}}{Six-digit hex color for axis tick labels. Defaults to
 \code{color} when not set.}
-      \item{\code{rotation}}{Numeric label rotation in degrees.}
+      \item{\code{rotation}}{Numeric label rotation in degrees. Extended charts such as
+waterfall or histogram do not write it, because spreadsheet software
+offers no label rotation for them; a warning is issued on rendering.}
       \item{\code{grid_color, minor_grid_color}}{Six-digit hex colors for major/minor
 grid_lines.}
       \item{\code{grid_lines, minor_grid_lines}}{Show grid lines. \code{TRUE}/\code{FALSE}
@@ -451,7 +453,9 @@ current value, so the method can be called several times.
       \item{\code{font_size}}{Numeric label font size in points.}
       \item{\code{bold, italic}}{Logical font style.}
       \item{\code{font_color}}{Six-digit hex color for axis tick labels.}
-      \item{\code{rotation}}{Numeric label rotation in degrees.}
+      \item{\code{rotation}}{Numeric label rotation in degrees. Extended charts such as
+waterfall or histogram do not write it, because spreadsheet software
+offers no label rotation for them; a warning is issued on rendering.}
       \item{\code{grid_color, minor_grid_color}}{Hex colors for major/minor grid lines.}
       \item{\code{grid_lines, minor_grid_lines}}{\code{TRUE}/\code{FALSE} or a dash style
 string.}
