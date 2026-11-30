@@ -392,7 +392,9 @@ several times.
 
 - `rotation`:
 
-  Numeric label rotation in degrees.
+  Numeric label rotation in degrees. Extended charts such as waterfall
+  or histogram do not write it, because spreadsheet software offers no
+  label rotation for them; a warning is issued on rendering.
 
 - `grid_color, minor_grid_color`:
 
@@ -557,7 +559,9 @@ several times.
 
 - `rotation`:
 
-  Numeric label rotation in degrees.
+  Numeric label rotation in degrees. Extended charts such as waterfall
+  or histogram do not write it, because spreadsheet software offers no
+  label rotation for them; a warning is issued on rendering.
 
 - `grid_color, minor_grid_color`:
 

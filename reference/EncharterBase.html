@@ -390,7 +390,9 @@ is set by <code>major_time</code>/<code>minor_time</code>.</p></dd>
 <code>color</code> when not set.</p></dd>
 
       <dt><code>rotation</code></dt>
-<dd><p>Numeric label rotation in degrees.</p></dd>
+<dd><p>Numeric label rotation in degrees. Extended charts such as
+waterfall or histogram do not write it, because spreadsheet software
+offers no label rotation for them; a warning is issued on rendering.</p></dd>
 
       <dt><code>grid_color, minor_grid_color</code></dt>
 <dd><p>Six-digit hex colors for major/minor
@@ -536,7 +538,9 @@ current value, so the method can be called several times.</p><div class="section
 <dd><p>Six-digit hex color for axis tick labels.</p></dd>
 
       <dt><code>rotation</code></dt>
-<dd><p>Numeric label rotation in degrees.</p></dd>
+<dd><p>Numeric label rotation in degrees. Extended charts such as
+waterfall or histogram do not write it, because spreadsheet software
+offers no label rotation for them; a warning is issued on rendering.</p></dd>
 
       <dt><code>grid_color, minor_grid_color</code></dt>
 <dd><p>Hex colors for major/minor grid lines.</p></dd>
