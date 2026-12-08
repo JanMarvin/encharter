@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">encharter</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.13.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="Released version">0.14</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -38,9 +38,9 @@
     </div>
 
     <div class="section level2">
-<h2 class="pkg-version" data-toc-text="development version" id="encharter-development-version">encharter (development version)<a class="anchor" aria-label="anchor" href="#encharter-development-version"></a></h2>
+<h2 class="pkg-version" data-toc-text="0.14" id="encharter-014">encharter 0.14<a class="anchor" aria-label="anchor" href="#encharter-014"></a></h2>
 <div class="section level3">
-<h3 id="bug-fixes-development-version">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-development-version"></a></h3>
+<h3 id="bug-fixes-0-14">Bug fixes<a class="anchor" aria-label="anchor" href="#bug-fixes-0-14"></a></h3>
 <ul><li><p><code>set_x2_title()</code> and <code>set_y2_title()</code> no longer drop the title when it is set before a series is assigned to the secondary axis. The order of these calls does not matter anymore. Without a series on the secondary axis the title is not written.</p></li>
 <li><p><code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> takes the colors of <code>wb_color(theme = )</code> and of the automatic series colors from the theme the workbook is saved with. For a workbook that has no theme of its own yet, these are the colors openxlsx2 writes, so the plot matches the saved file.</p></li>
 <li><p>Theme colors with a tint, e.g. <code>wb_color(theme = 4, tint = 0.4)</code>, no longer fail when a chart is written. The tint is written as <code>a:lumMod</code> and <code>a:lumOff</code>, and <code><a href="https://rdrr.io/r/graphics/plot.default.html" class="external-link">plot()</a></code> draws it.</p></li>
