@@ -1,4 +1,4 @@
-# encharter (development version)
+# encharter 0.14
 
 ## Bug fixes
 
