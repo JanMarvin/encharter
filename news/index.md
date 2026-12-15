@@ -2,6 +2,8 @@
 
 ## encharter 0.14
 
+CRAN release: 2026-12-08
+
 ### Bug fixes
 
 - `set_x2_title()` and `set_y2_title()` no longer drop the title when it
