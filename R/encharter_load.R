@@ -556,6 +556,21 @@ load_chart <- function(xml) {
   chart$plot_style  <- load_sp_pr(xml_find_first(plot_area, "./c:spPr"))
   chart$chart_title <- load_title(xml_find_first(chart_root, "./c:title"), default_sz = 1400)
 
+  # "[file.xlsx]Sheet!PivotTable1"
+  pivot_name <- xml_find_first(doc, "/c:chartSpace/c:pivotSource/c:name")
+  if (!is_missing(pivot_name)) {
+    source <- xml_text(pivot_name)
+    file <- if (startsWith(source, "[")) sub("^\\[([^]]*)\\].*$", "\\1", source) else "Book1.xlsx"
+    source <- sub("^\\[[^]]*\\]", "", source)
+    cut <- max(gregexpr("!", source, fixed = TRUE)[[1]])
+    shown <- xml_find_first(doc, "/c:chartSpace/c:extLst/c:ext/c14:pivotOptions/c14:dropZonesVisible")
+    chart$pivot <- list(
+      file = file, sheet = substr(source, 1L, cut - 1L), name = substring(source, cut + 1L),
+      format_id = int_or_null(xml_find_first(doc, "/c:chartSpace/c:pivotSource/c:fmtId")) %||% 0L,
+      buttons = identical(attr_or_null(shown, "val"), "1")
+    )
+  }
+
   v3d <- xml_find_first(chart_root, "./c:view3D")
   if (!is_missing(v3d)) {
     r_ang <- attr_or_null(xml_find_first(v3d, "./c:rAngAx"), "val")

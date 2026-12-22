@@ -24,3 +24,4 @@ vignettes/img/worksheet_styling.jpg
 
 # Test files
 ^tests/testthat/testfiles$
+tests/testthat/Rplots.pdf
