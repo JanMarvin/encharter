@@ -75,6 +75,9 @@ Chart <- R6::R6Class(
     #'   `font_name`, `font_color`, `bold`, `italic`), used by text without
     #'   its own.
     text_style = list(),
+    #' @field pivot The pivot table the chart belongs to (`file`, `sheet`, `name`,
+    #'   `format_id`, `buttons`), or `NULL`; see `$set_pivot_table()`.
+    pivot = NULL,
 
     #' @description Initialize a new Chart object.
     #' @param type Initial chart type (e.g., "lineChart", "barChart", "pieChart").
@@ -432,6 +435,151 @@ Chart <- R6::R6Class(
         stop("'val' must be TRUE or FALSE", call. = FALSE)
       }
       self$plot_vis_only <- val
+      invisible(self)
+    },
+
+    #' @description Turn the chart into a pivot chart.
+    #'
+    #' A pivot chart shows a pivot table and follows it: filtering or
+    #' rearranging one changes the other. Its series are not chosen, they are
+    #' the columns of the pivot table.
+    #'
+    #' If the cells of the pivot table are filled in the workbook, the series
+    #' are read from them, one for each column of values and without the grand
+    #' totals. They can be chosen and styled one by one as well: add them with
+    #' `$add_series()` and `wb_data()` as for any other chart, and call
+    #' `$set_pivot_table()` afterwards to link the chart to the pivot table.
+    #' With several fields on the rows, subtotals are drawn like the other rows
+    #' until spreadsheet software updates the chart.
+    #'
+    #' A pivot table that was just added with
+    #' [openxlsx2::wb_add_pivot_table()] has no cells until spreadsheet
+    #' software opens the file and fills it. The series then point to the cells
+    #' that the items of the pivot table will take, and there is nothing to
+    #' draw until they are filled, neither for `plot()` nor in the file.
+    #'
+    #' Not available for scatter, bubble and stock charts and for the extended
+    #' chart types, which cannot show a pivot table.
+    #'
+    #' @param wb A `wbWorkbook` that holds the pivot table.
+    #' @param name Name of the pivot table. Can be left out if the workbook
+    #'   (or `sheet`) has only one.
+    #' @param sheet Name of the sheet with the pivot table. Only needed if the
+    #'   name is used on several sheets.
+    #' @param buttons Logical. Show the field buttons on the chart.
+    #' @param color Six-digit hex colors of the series. `NULL` takes the colors
+    #'   of the chart's `palette`.
+    #' @param ... Further arguments of `$add_series()` for the look of the
+    #'   series, such as `dir`, `grouping` or `overlap`. These and `color` are
+    #'   not used if the chart has series already.
+    #' @examples
+    #' library(openxlsx2)
+    #' wb <- wb_workbook()$add_worksheet("Data")$add_data(x = mtcars)
+    #' wb$add_pivot_table(wb_data(wb), dims = "A3", rows = "cyl", data = "mpg",
+    #'                    fun = "average", pivot_table = "mpg_by_cyl")
+    #' chart <- ec("barChart")$set_pivot_table(wb, "mpg_by_cyl")
+    #' wb$add_encharter(dims = "D3:K18", graph = chart)
+    set_pivot_table = function(wb, name = NULL, sheet = NULL, buttons = TRUE, color = NULL, ...) {
+      if (!inherits(wb, "wbWorkbook")) stop("'wb' must be a wbWorkbook object.", call. = FALSE)
+      if (!is.logical(buttons) || length(buttons) != 1L || is.na(buttons)) stop("'buttons' must be TRUE or FALSE", call. = FALSE)
+      if (self$type %in% c("scatterChart", "bubbleChart", "stockChart")) {
+        stop("A ", self$type, " cannot show a pivot table.", call. = FALSE)
+      }
+      # the relations of a sheet tell which pivot tables are on it
+      sheets <- unname(wb$get_sheet_names())
+      found <- NULL
+      for (s in seq_along(sheets)) {
+        rels <- wb$worksheets_rels[[s]]
+        rels <- rels[grepl("/relationships/pivotTable\"", rels, fixed = TRUE)]
+        for (rel in rels) {
+          target <- basename(openxlsx2::xml_attr(rel, "Relationship")[[1]][["Target"]])
+          xml <- wb$pivotTables[[as.integer(gsub("[^0-9]", "", target))]]
+          node <- xml_find_first(read_xml(xml), "/pivotTableDefinition")
+          at <- xml_find_first(node, "./location")
+          found <- rbind(found, data.frame(
+            sheet = sheets[s], name = xml_attr(node, "name"), ref = xml_attr(at, "ref"),
+            index = as.integer(gsub("[^0-9]", "", target)),
+            row = as.integer(xml_attr(at, "firstDataRow")), col = as.integer(xml_attr(at, "firstDataCol")),
+            # columns and rows with grand totals at the end
+            total_cols = if (length(xml_find_all(node, "./colFields/field[@x!='-2']")) == 0L ||
+                               identical(attr_or_null(node, "rowGrandTotals"), "0")) 0L
+              else max(length(xml_find_all(node, "./dataFields/dataField")), 1L),
+            total_rows = if (length(xml_find_all(node, "./rowFields/field")) == 0L ||
+                               identical(attr_or_null(node, "colGrandTotals"), "0")) 0L else 1L,
+            stringsAsFactors = FALSE
+          ))
+        }
+      }
+      if (is.null(found)) stop("The workbook contains no pivot tables.", call. = FALSE)
+      all_names <- unique(found$name)
+      if (!is.null(sheet)) found <- found[found$sheet %in% sheet, , drop = FALSE]
+      if (!is.null(name)) found <- found[found$name %in% name, , drop = FALSE]
+      if (nrow(found) == 0) {
+        stop("Pivot table not found. Available: ", paste(all_names, collapse = ", "), call. = FALSE)
+      }
+      if (nrow(found) > 1) {
+        stop("Several pivot tables match, use 'name' and 'sheet': ",
+             paste0(found$sheet, "!", found$name, collapse = ", "), call. = FALSE)
+      }
+
+      # every chart of a pivot table has its own format id
+      known <- vapply(wb$charts$chart, function(xml) {
+        if (!grepl("<c:pivotSource>", xml, fixed = TRUE)) return(-1L)
+        other <- load_chart(xml)$pivot
+        if (identical(other$sheet, found$sheet) && identical(other$name, found$name)) other$format_id else -1L
+      }, integer(1), USE.NAMES = FALSE)
+      file <- if (length(wb$path) == 1L && nzchar(wb$path)) basename(wb$path) else "Book1.xlsx"
+      self$pivot <- list(file = file, sheet = found$sheet, name = found$name, format_id = max(known, -1L) + 1L, buttons = buttons)
+      if (length(self$series_data) > 0) return(invisible(self))
+
+      quoted <- paste0("'", gsub("'", "''", found$sheet, fixed = TRUE), "'")
+      box <- openxlsx2::dims_to_rowcol(found$ref, as_integer = TRUE)
+      cols <- openxlsx2::col2int(box$col)
+      cols <- seq.int(cols[1], cols[length(cols)])
+      rows <- box$row
+      labels <- openxlsx2::int2col(seq.int(cols[1], length.out = found$col))
+      body <- seq.int(rows[1] + found$row, length.out = max(length(rows) - found$row - found$total_rows, 0L))
+      values <- openxlsx2::int2col(cols[seq_along(cols) > found$col & seq_along(cols) <= length(cols) - found$total_cols])
+
+      filled <- length(body) > 0 && length(values) > 0
+      if (!filled) {
+        # The cells are still empty. The items of the first field on the rows and on the columns, and the number of values,
+        # give the range that will be filled below one row with the names of the values, or a caption and a row for each
+        # field on the columns.
+        node <- xml_find_first(read_xml(wb$pivotTables[[found$index]]), "/pivotTableDefinition")
+        n_items <- function(what) {
+          field <- xml_find_first(node, sprintf("./%s/field[@x!='-2']", what))
+          if (is_missing(field)) return(1L)
+          at <- as.integer(xml_attr(field, "x")) + 1L
+          max(length(xml_find_all(node, sprintf("./pivotFields/pivotField[%d]/items/item[not(@t)]", at))), 1L)
+        }
+        real <- xml_find_all(node, "./colFields/field[@x!='-2']")
+        n_values <- max(length(xml_find_all(node, "./dataFields/dataField")), 1L)
+        header_rows <- if (length(real) == 0L) 1L else length(xml_find_all(node, "./colFields/field")) + 1L
+        body <- seq.int(rows[1] + header_rows, length.out = n_items("rowFields"))
+        values <- openxlsx2::int2col(seq.int(cols[1] + found$col, length.out = n_items("colFields") * n_values))
+      }
+
+      header <- body[1] - 1L
+      last_col <- labels[length(labels)]
+      cells <- openxlsx2::wb_to_df(
+        wb, sheet = found$sheet, col_names = FALSE, skip_empty_rows = FALSE, skip_empty_cols = FALSE,
+        dims = sprintf("%s%d:%s%d", labels[1], header, values[length(values)], body[length(body)])
+      )
+      for (col in values) {
+        self$add_series(
+          name = sprintf("%s!$%s$%d", quoted, col, header),
+          data = sprintf("%s!$%s$%d:$%s$%d", quoted, col, body[1], col, body[length(body)]),
+          label = sprintf("%s!$%s$%d:$%s$%d", quoted, labels[1], body[1], last_col, body[length(body)]),
+          color = if (is.null(color)) NULL else color[(match(col, values) - 1L) %% length(color) + 1L],
+          ...
+        )
+        if (!filled) next
+        n <- length(self$series_data)
+        self$series_data[[n]]$name_cache <- as.character(cells[[col]][1])
+        self$series_data[[n]]$data_cache <- suppressWarnings(as.numeric(cells[[col]][-1]))
+        self$series_data[[n]]$cat_cache <- if (length(labels) == 1) as.character(cells[[labels]][-1]) else cells[-1, labels]
+      }
       invisible(self)
     },
 
@@ -922,6 +1070,21 @@ Chart <- R6::R6Class(
       }
 
       self$type <- self$type %||% "barChart"
+      if (!is.null(self$pivot)) {
+        # the pivot source stands right before the chart
+        self$xml <- read_xml(
+          '<c:chartSpace xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart"
+                          xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"
+                          xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006">
+             <c:date1904 val="0" /><c:roundedCorners val="0" />
+             <c:pivotSource></c:pivotSource><c:chart></c:chart>
+           </c:chartSpace>'
+        )
+        pivot_source <- xml_find_first(self$xml, "//c:pivotSource")
+        # "[file]sheet!name", spreadsheet software updates the name of the file
+        xml_add_child(pivot_source, "c:name", .value = sprintf("[%s]%s!%s", self$pivot$file, self$pivot$sheet, self$pivot$name))
+        xml_add_child(pivot_source, "c:fmtId", val = as.character(self$pivot$format_id))
+      }
       xml_remove(xml_find_all(self$xml, "c:spPr"))
       xml_remove(xml_find_all(self$xml, "c:txPr"))
       private$apply_sp_pr(self$xml, self$chart_style)
@@ -936,6 +1099,11 @@ Chart <- R6::R6Class(
         xml_add_child(t_node, "c:overlay", val = "0")
       }
       xml_add_child(chart_root, "c:autoTitleDeleted", val = if (is.null(self$chart_title$text)) "1" else "0")
+
+      if (!is.null(self$pivot)) {
+        # the look of the series, for the ones created from the pivot table
+        pivot_formats <- xml_add_child(chart_root, "c:pivotFmts")
+      }
 
       if (self$type %in% c("surfaceChart", ENCHARTER_3D)) {
         private$render_view3d(chart_root)
@@ -1022,6 +1190,17 @@ Chart <- R6::R6Class(
         if (!combo$type %in% ENCHARTER_PIE_FAMILY) has_axes <- TRUE
       }
 
+      if (!is.null(self$pivot)) {
+        for (ser in xml_find_all(plot_area, ".//c:ser")) {
+          pivot_format <- xml_add_child(pivot_formats, "c:pivotFmt")
+          xml_add_child(pivot_format, xml_find_first(ser, "./c:idx"))
+          for (part in c("./c:spPr", "./c:marker")) {
+            node <- xml_find_first(ser, part)
+            if (!is_missing(node)) xml_add_child(pivot_format, node)
+          }
+        }
+      }
+
       if (has_axes) {
         # 1. Pre-scan (3D charts only support the primary axis system)
         needs_sec_y <- !is_3d && any(vapply(self$series_data, function(x) x$sec_type %in% c("y", "xy"), FALSE))
@@ -1097,6 +1276,15 @@ Chart <- R6::R6Class(
       }
       xml_add_child(chart_root, "c:plotVisOnly", val = as.integer(self$plot_vis_only))
       xml_add_child(chart_root, "c:dispBlanksAs", val = self$disp_blanks_as)
+
+      if (!is.null(self$pivot)) {
+        ext <- xml_add_child(xml_add_child(self$xml, "c:extLst"), "c:ext", uri = "{781A3756-C4B2-4CAC-9D66-4F8BD8637D16}",
+                             "xmlns:c14" = "http://schemas.microsoft.com/office/drawing/2007/8/2/chart")
+        options_node <- xml_add_child(ext, "c14:pivotOptions")
+        for (zone in c("dropZoneFilter", "dropZoneCategories", "dropZoneData", "dropZoneSeries", "dropZonesVisible")) {
+          xml_add_child(options_node, paste0("c14:", zone), val = if (self$pivot$buttons) "1" else "0")
+        }
+      }
 
       read_xml(as.character(self$xml), pointer = FALSE)
     }

@@ -1,3 +1,10 @@
+# encharter (development version)
+
+## New features
+
+* `set_pivot_table()` turns a chart into a pivot chart, a chart that shows a
+  pivot table and follows it. `ec_load()` keeps the link to the pivot table.
+  
 # encharter 0.14
 
 ## Bug fixes

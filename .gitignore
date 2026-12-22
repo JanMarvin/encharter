@@ -36,6 +36,7 @@ docs/reference/*.html
 
 # Test files
 tests/testthat/testfiles
+tests/testthat/Rplots.pdf
 
 # Vignettes
 vignettes/*.R

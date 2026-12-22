@@ -156,6 +156,17 @@ ec("ofPieChart")$set_of_pie_options(type = "bar", split_type = "pos", split_pos 
 ec("bar3DChart")$set_3d_options(rot_x = 20, rot_y = 30, shape = "cylinder")
 
 ## ------------------------------------------------
+## Method `Chart$set_pivot_table()`
+## ------------------------------------------------
+
+library(openxlsx2)
+wb <- wb_workbook()$add_worksheet("Data")$add_data(x = mtcars)
+wb$add_pivot_table(wb_data(wb), dims = "A3", rows = "cyl", data = "mpg",
+                   fun = "average", pivot_table = "mpg_by_cyl")
+chart <- ec("barChart")$set_pivot_table(wb, "mpg_by_cyl")
+wb$add_encharter(dims = "D3:K18", graph = chart)
+
+## ------------------------------------------------
 ## Method `Chart$update_series()`
 ## ------------------------------------------------
 
@@ -252,6 +263,9 @@ chart (\code{x}, \code{y}, \code{w}, \code{h}, \code{target}), or \code{NULL} fo
     \item{\code{text_style}}{Default text properties of the chart (\code{font_size},
 \code{font_name}, \code{font_color}, \code{bold}, \code{italic}), used by text without
 its own.}
+
+    \item{\code{pivot}}{The pivot table the chart belongs to (\code{file}, \code{sheet}, \code{name},
+\code{format_id}, \code{buttons}), or \code{NULL}; see \verb{$set_pivot_table()}.}
   }
   \if{html}{\out{</div>}}
 }
@@ -270,6 +284,7 @@ its own.}
     \item \href{#method-Chart-set_bubble_options}{\code{Chart$set_bubble_options()}}
     \item \href{#method-Chart-set_disp_blanks}{\code{Chart$set_disp_blanks()}}
     \item \href{#method-Chart-set_plot_vis_only}{\code{Chart$set_plot_vis_only()}}
+    \item \href{#method-Chart-set_pivot_table}{\code{Chart$set_pivot_table()}}
     \item \href{#method-Chart-add_series}{\code{Chart$add_series()}}
     \item \href{#method-Chart-apply_crtx}{\code{Chart$apply_crtx()}}
     \item \href{#method-Chart-update_series}{\code{Chart$update_series()}}
@@ -754,6 +769,74 @@ element.}
     \describe{
       \item{\code{val}}{Logical. If \code{TRUE} (default), only visible cells are plotted.}
     }
+    \if{html}{\out{</div>}}
+  }
+}
+
+\if{html}{\out{<hr>}}
+\if{html}{\out{<a id="method-Chart-set_pivot_table"></a>}}
+\if{latex}{\out{\hypertarget{method-Chart-set_pivot_table}{}}}
+\subsection{\code{Chart$set_pivot_table()}}{
+  Turn the chart into a pivot chart.
+
+A pivot chart shows a pivot table and follows it: filtering or
+rearranging one changes the other. Its series are not chosen, they are
+the columns of the pivot table.
+
+If the cells of the pivot table are filled in the workbook, the series
+are read from them, one for each column of values and without the grand
+totals. They can be chosen and styled one by one as well: add them with
+\verb{$add_series()} and \code{wb_data()} as for any other chart, and call
+\verb{$set_pivot_table()} afterwards to link the chart to the pivot table.
+With several fields on the rows, subtotals are drawn like the other rows
+until spreadsheet software updates the chart.
+
+A pivot table that was just added with
+\code{\link[openxlsx2:wb_add_pivot_table]{openxlsx2::wb_add_pivot_table()}} has no cells until spreadsheet
+software opens the file and fills it. The series then point to the cells
+that the items of the pivot table will take, and there is nothing to
+draw until they are filled, neither for \code{plot()} nor in the file.
+
+Not available for scatter, bubble and stock charts and for the extended
+chart types, which cannot show a pivot table.
+  \subsection{Usage}{
+    \if{html}{\out{<div class="r">}}
+    \preformatted{Chart$set_pivot_table(
+  wb,
+  name = NULL,
+  sheet = NULL,
+  buttons = TRUE,
+  color = NULL,
+  ...
+)}
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Arguments}{
+    \if{html}{\out{<div class="arguments">}}
+    \describe{
+      \item{\code{wb}}{A \code{wbWorkbook} that holds the pivot table.}
+      \item{\code{name}}{Name of the pivot table. Can be left out if the workbook
+(or \code{sheet}) has only one.}
+      \item{\code{sheet}}{Name of the sheet with the pivot table. Only needed if the
+name is used on several sheets.}
+      \item{\code{buttons}}{Logical. Show the field buttons on the chart.}
+      \item{\code{color}}{Six-digit hex colors of the series. \code{NULL} takes the colors
+of the chart's \code{palette}.}
+      \item{\code{...}}{Further arguments of \verb{$add_series()} for the look of the
+series, such as \code{dir}, \code{grouping} or \code{overlap}. These and \code{color} are
+not used if the chart has series already.}
+    }
+    \if{html}{\out{</div>}}
+  }
+  \subsection{Examples}{
+    \if{html}{\out{<div class="r example copy">}}
+    \preformatted{library(openxlsx2)
+wb <- wb_workbook()$add_worksheet("Data")$add_data(x = mtcars)
+wb$add_pivot_table(wb_data(wb), dims = "A3", rows = "cyl", data = "mpg",
+                   fun = "average", pivot_table = "mpg_by_cyl")
+chart <- ec("barChart")$set_pivot_table(wb, "mpg_by_cyl")
+wb$add_encharter(dims = "D3:K18", graph = chart)
+}
     \if{html}{\out{</div>}}
   }
 }
